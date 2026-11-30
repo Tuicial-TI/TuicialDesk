@@ -292,6 +292,29 @@ jobs:
         with:
           prefix-key: ${{ matrix.job.os }}
 
+      - name: Preparar vcpkg (Tuicial - contorna falha do tls12-download no bootstrap)
+        # O bootstrap do vcpkg baixa o vcpkg.exe com tls12-download.exe, que passou a falhar
+        # nos runners (HTTP 618). Fazemos o clone + download aqui com curl e gravamos o arquivo
+        # vcpkgLastBuiltCommitId, assim o run-vcpkg considera o vcpkg pronto e nao roda o bootstrap.
+        shell: bash
+        run: |
+          set -euo pipefail
+          VCPKG_EXE_TAG="2026-07-27"
+          VCPKG_EXE_SHA256="13b8175e99a884c5ad34249218754b45541a1a63f216e92603aee57a285ac741"
+          rm -rf /c/vcpkg
+          git clone -n https://github.com/microsoft/vcpkg /c/vcpkg
+          cd /c/vcpkg
+          git checkout --force "${{ env.VCPKG_COMMIT_ID }}"
+          tag=$(grep '^VCPKG_TOOL_RELEASE_TAG=' scripts/vcpkg-tool-metadata.txt | cut -d= -f2 | tr -d '[:space:]')
+          if [ "$tag" != "$VCPKG_EXE_TAG" ]; then
+            echo "vcpkg-tool mudou para $tag; atualize VCPKG_EXE_TAG/SHA256 neste passo"; exit 1
+          fi
+          curl -fsSL --retry 10 --retry-all-errors -o vcpkg.exe "https://github.com/microsoft/vcpkg-tool/releases/download/$tag/vcpkg.exe"
+          echo "$VCPKG_EXE_SHA256  vcpkg.exe" | sha256sum -c -
+          ./vcpkg.exe version --disable-metrics
+          touch vcpkg.disable-metrics
+          printf '%s' "$(git rev-parse HEAD)" > vcpkgLastBuiltCommitId
+
       - name: Setup vcpkg with Github Actions binary cache
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
