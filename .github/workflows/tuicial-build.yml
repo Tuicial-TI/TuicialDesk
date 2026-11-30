@@ -1,0 +1,22 @@
+name: Compilar Tuicial Desk (Windows x64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Nome da release onde o instalador sera publicado"
+        type: string
+        default: "tuicial-1.5.3"
+
+permissions:
+  contents: write   # publicar o .exe na release
+  actions: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: ${{ inputs.tag }}
+      publish-update-metadata: false
