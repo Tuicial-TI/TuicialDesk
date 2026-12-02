@@ -16,9 +16,27 @@ Cliente de acesso remoto da Tuicial, baseado no [RustDesk](https://github.com/ru
 Por ter nome diferente de "RustDesk", o app desliga sozinho a checagem de atualização do RustDesk oficial
 (`is_custom_client()` em `src/common.rs`) e convive com um RustDesk instalado no mesmo PC.
 
-## Como compilar
+## Como lançar uma versão nova
 
-GitHub → Actions → **Compilar Tuicial Desk (Windows x64)** → *Run workflow*.
-Leva cerca de 1 hora. O instalador `TuicialDesk-<versão>-x86_64.exe` sai na aba **Releases**.
+1. GitHub → Actions → **Compilar Tuicial Desk (Windows x64)** → *Run workflow*, com uma tag nova
+   (ex.: `tuicial-1.5.3-r4`). Leva de 40 min a 1h10.
+2. O instalador sai na aba **Releases** como **pre-release**: os PCs ainda **não** pegam essa versão.
+3. Teste a versão num PC (baixe o `.exe` da release e rode `--silent-install` por cima).
+4. Aprovada: na release, desmarque *Set as a pre-release* e marque *Set as the latest release*.
+   A partir daí cada PC se atualiza sozinho em até 1 dia.
 
-Instalação silenciosa num PC: `TuicialDesk-1.5.3-x86_64.exe --silent-install`
+Para voltar atrás, marque a release anterior como *latest* de novo (os PCs reinstalam ela).
+
+## Instalação e atualização automática nos PCs
+
+Scripts em `tuicial/windows/` (mesmo conteúdo do pacote entregue aos PCs):
+
+- `instalar-tuicialdesk.bat` / `.ps1` — instala, define a senha padrão da TI (acesso só por senha
+  permanente) e cria a tarefa agendada **TuicialDesk - Atualizar** (SYSTEM, 10 min após ligar o PC
+  e todo dia ~12h15 com atraso aleatório de até 45 min).
+- `atualizar-tuicialdesk.ps1` — consulta `releases/latest` deste repositório, compara com
+  `C:\ProgramData\TuicialDeskersao.txt`, baixa o instalador, confere o SHA256 publicado pelo GitHub
+  e instala por cima. Log em `C:\ProgramData\TuicialDesktualizar.log`.
+
+Quem pode publicar uma release aqui pode instalar código em todos os PCs: mantenha a conta
+`Tuicial-TI` com autenticação em dois fatores.
