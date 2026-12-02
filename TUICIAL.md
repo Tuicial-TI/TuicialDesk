@@ -16,6 +16,15 @@ Cliente de acesso remoto da Tuicial, baseado no [RustDesk](https://github.com/ru
 Por ter nome diferente de "RustDesk", o app desliga sozinho a checagem de atualização do RustDesk oficial
 (`is_custom_client()` em `src/common.rs`) e convive com um RustDesk instalado no mesmo PC.
 
+## Mudanças no programa
+
+- `src/common.rs` → `using_public_server()` sempre `false` (o servidor da gráfica é embutido;
+  tira o aviso falso "configure seu próprio servidor").
+- `flutter/lib/tuicial/atualizacao.dart` → botão **Verificar atualizações** no painel esquerdo
+  (só no programa instalado no Windows). Consulta a release Latest, compara com `versao.txt` e
+  dispara a tarefa `TuicialDesk - Atualizar` (`schtasks /run`). O instalador libera usuário comum
+  para disparar essa tarefa (não para alterá-la).
+
 ## Como lançar uma versão nova
 
 1. GitHub → Actions → **Compilar Tuicial Desk (Windows x64)** → *Run workflow*, com uma tag nova

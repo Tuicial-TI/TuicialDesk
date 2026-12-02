@@ -101,6 +101,16 @@ $boot.Delay = 'PT10M'
 $quem  = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
 $conf  = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName $Tarefa -Action $acao -Trigger $diario, $boot -Principal $quem -Settings $conf -Description 'Atualiza o Tuicial Desk a partir das releases de github.com/Tuicial-TI/TuicialDesk' -Force | Out-Null
+# Usuario comum pode DISPARAR a tarefa (botao "Verificar atualizacoes" do app), mas nao alterar.
+# Disparar so adianta o que a tarefa ja faz sozinha: baixa a versao Latest e confere o SHA256.
+try {
+    $agenda = New-Object -ComObject 'Schedule.Service'; $agenda.Connect()
+    $t = $agenda.GetFolder('\').GetTask($Tarefa)
+    $t.SetSecurityDescriptor('D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;AU)', 0)
+    if ($t.GetSecurityDescriptor(4) -notmatch ';;;AU\)') { throw 'permissao nao aplicada' }
+} catch {
+    Write-Host "AVISO: o botao 'Verificar atualizacoes' pode nao funcionar para usuario comum ($($_.Exception.Message)). A atualizacao automatica continua valendo." -ForegroundColor Yellow
+}
 Write-Host "Tarefa '$Tarefa' criada (ao ligar o PC + todo dia ~12h). Versao registrada: $((Get-Content $VersaoArq -Raw).Trim())"
 
 # 5. Mostrar e registrar o ID
