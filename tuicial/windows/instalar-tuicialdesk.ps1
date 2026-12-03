@@ -9,8 +9,8 @@ $ProgressPreference = 'SilentlyContinue'   # esconde a barra azul do Test-NetCon
 
 # ---------- Configuracao ----------
 $Instalador = 'TuicialDesk-1.5.3-x86_64.exe'
-$Sha256     = 'F5703BA09FA2DABD8EE68108C4F7C9E7C995D26D060CC9D5E1CA5A2FD26E1A0C'
-$Versao     = 'tuicial-1.5.3-r3'   # tag da release deste instalador
+$Sha256     = 'D61D65B72116904BB1D9BB5FB1DE0A4FAA4061BA7F813B163048534F6C99F77B'
+$Versao     = 'tuicial-1.5.3-r4'   # tag da release deste instalador
 $PastaApp   = 'C:\Program Files\TuicialDesk'
 $Base       = 'C:\ProgramData\TuicialDesk'
 $Tarefa     = 'TuicialDesk - Atualizar'
