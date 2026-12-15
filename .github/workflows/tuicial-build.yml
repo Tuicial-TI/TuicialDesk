@@ -7,6 +7,10 @@ on:
         description: "Nome da release onde o instalador sera publicado"
         type: string
         default: "tuicial-1.5.3"
+      publicar:
+        description: "Marcar como Latest ao terminar (os PCs pegam pelo botao e pela tarefa). Desmarcado = pre-release para testar antes."
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # publicar o .exe na release
@@ -20,3 +24,25 @@ jobs:
       upload-artifact: true
       upload-tag: ${{ inputs.tag }}
       publish-update-metadata: false
+
+  publicar:
+    # Tuicial: o botao "Verificar atualizacoes" e a tarefa "TuicialDesk - Atualizar"
+    # dos PCs so enxergam a release marcada como Latest.
+    needs: build
+    if: ${{ inputs.publicar }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Marcar release como Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[].name' | grep -qi 'x86_64\.exe$'; then
+            echo "Release $TAG sem o instalador .exe: nao publico."
+            exit 1
+          fi
+          gh release edit "$TAG" -R "$REPO" --prerelease=false --latest
+          echo "Release $TAG publicada como Latest."

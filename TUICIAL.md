@@ -34,6 +34,10 @@ Por ter nome diferente de "RustDesk", o app desliga sozinho a checagem de atuali
 4. Aprovada: na release, desmarque *Set as a pre-release* e marque *Set as the latest release*.
    A partir daí cada PC se atualiza sozinho em até 1 dia.
 
+Atalho: marque **publicar** no *Run workflow* para pular os passos 3 e 4. A release já sai como
+Latest e cada PC pega na hora pelo botão **Verificar atualizações**, ou sozinho em até 1 dia.
+Use só para mudanças pequenas e seguras: vai direto para todos os PCs.
+
 Para voltar atrás, marque a release anterior como *latest* de novo (os PCs reinstalam ela).
 
 ## Instalação e atualização automática nos PCs
