@@ -25,6 +25,28 @@ class TuicialBotaoAtualizar extends StatefulWidget {
 
 class _TuicialBotaoAtualizarState extends State<TuicialBotaoAtualizar> {
   bool _verificando = false;
+  bool _hover = false;
+  String _atual = '';
+  String? _nova; // preenchida pela checagem silenciosa ao abrir
+
+  @override
+  void initState() {
+    super.initState();
+    _atual = _versaoInstalada();
+    // Checagem silenciosa: so destaca o botao se houver versao nova. Erro = fica quieto.
+    Future.delayed(const Duration(seconds: 3), () async {
+      try {
+        final v = await _versaoMaisRecente();
+        if (mounted && _atual.isNotEmpty && v != _atual) {
+          setState(() => _nova = v);
+        }
+      } catch (_) {}
+    });
+  }
+
+  // "tuicial-1.5.3-r4" -> "1.5.3 · r4"
+  String _bonita(String tag) =>
+      tag.replaceFirst('tuicial-', '').replaceFirst(RegExp(r'-(?=r\d+$)'), ' · ');
 
   String _versaoInstalada() {
     try {
@@ -101,15 +123,19 @@ class _TuicialBotaoAtualizarState extends State<TuicialBotaoAtualizar> {
         return;
       }
       if (!mounted) return;
+      setState(() {
+        _atual = atual;
+        _nova = (nova == atual) ? null : nova;
+      });
       if (nova == atual) {
         await _aviso('Verificar atualizações',
-            'O Tuicial Desk já está na versão mais recente ($nova).');
+            'O Tuicial Desk já está na versão mais recente (${_bonita(nova)}).');
         return;
       }
       final ok = await _confirmar(
           'Nova versão disponível',
-          'Versão nova: $nova\n'
-              'Versão instalada: ${atual.isEmpty ? "desconhecida" : atual}\n\n'
+          'Versão nova: ${_bonita(nova)}\n'
+              'Versão instalada: ${atual.isEmpty ? "desconhecida" : _bonita(atual)}\n\n'
               'O Tuicial Desk vai fechar e abrir de novo sozinho em alguns minutos. '
               'Se houver alguém conectado, a conexão cai.');
       if (!ok || !mounted) return;
@@ -136,24 +162,106 @@ class _TuicialBotaoAtualizarState extends State<TuicialBotaoAtualizar> {
 
   @override
   Widget build(BuildContext context) {
-    final cor = Theme.of(context).textTheme.titleLarge?.color?.withOpacity(0.6);
+    final tema = Theme.of(context);
+    final texto = tema.textTheme.titleLarge?.color ?? Colors.white;
+    const azul = Color(0xFF0071FF); // MyTheme.accent
+    const verde = Color(0xFF22C55E);
+    final temNova = _nova != null;
+    final destaque = temNova ? verde : azul;
+
+    final fundo = temNova
+        ? verde.withOpacity(_hover ? 0.20 : 0.12)
+        : texto.withOpacity(_hover ? 0.07 : 0.035);
+    final borda = temNova
+        ? verde.withOpacity(0.45)
+        : texto.withOpacity(_hover ? 0.14 : 0.08);
+
+    final titulo = _verificando
+        ? 'Verificando...'
+        : temNova
+            ? 'Atualizar agora'
+            : 'Verificar atualizações';
+    final subtitulo = temNova
+        ? 'Nova versão ${_bonita(_nova!)}'
+        : _atual.isEmpty
+            ? 'Tuicial Desk'
+            : 'Versão ${_bonita(_atual)}';
+
     return Padding(
-      padding: const EdgeInsets.only(left: 14, top: 16),
-      child: Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        onPressed: _verificando ? null : _verificar,
-        icon: _verificando
-            ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2))
-            : Icon(Icons.system_update_alt, size: 18, color: cor),
-        label: Text(
-          _verificando ? 'Verificando...' : 'Verificar atualizações',
-          style: TextStyle(fontSize: 13, color: cor),
+      padding: const EdgeInsets.only(left: 20, right: 11, top: 18, bottom: 8),
+      child: MouseRegion(
+        cursor: _verificando ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: _verificando ? null : _verificar,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            decoration: BoxDecoration(
+              color: fundo,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: borda, width: 1),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: destaque.withOpacity(0.16),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: _verificando
+                      ? SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: destaque))
+                      : Icon(
+                          temNova
+                              ? Icons.download_rounded
+                              : Icons.sync_rounded,
+                          size: 17,
+                          color: destaque),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: texto.withOpacity(0.92),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: temNova
+                              ? verde
+                              : texto.withOpacity(0.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
       ),
     );
   }
